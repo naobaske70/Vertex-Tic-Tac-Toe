@@ -1,3 +1,4 @@
+<!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
@@ -227,7 +228,7 @@
       letter-spacing: 0.08em;
     }
 
-    /* ゲーム画面 */
+    /* ゲーム画面上部 */
 
     .game-header {
       display: flex;
@@ -971,23 +972,40 @@
       </div>
 
       <div class="setting">
-        <span class="setting-title">頂点に分数を含む問題</span>
+        <span class="setting-title">レベル</span>
 
         <div class="choices">
           <label>
-            <input type="radio" name="fractions" value="off" checked>
-            <span>なし</span>
+            <input type="radio" name="level" value="beginner" checked>
+            <span>初級</span>
           </label>
 
           <label>
-            <input type="radio" name="fractions" value="on">
-            <span>あり</span>
+            <input type="radio" name="level" value="intermediate">
+            <span>中級</span>
+          </label>
+
+          <label>
+            <input type="radio" name="level" value="advanced">
+            <span>上級</span>
+          </label>
+
+          <label>
+            <input type="radio" name="level" value="expert">
+            <span>超級</span>
           </label>
         </div>
 
         <p class="note">
-          すべてのカードで、二次関数の係数は整数です。
-          「あり」にすると、頂点の座標に分数を含む問題も出ます。
+          初級：平方完成された形のみ<br>
+          中級：平方完成された形と平方完成前の形が混在<br>
+          上級：平方完成前の形のみ<br>
+          超級：平方完成前の形で、頂点に分数を含む問題も出題
+        </p>
+
+        <p class="note">
+          超級では、頂点に分数を含む問題に正解すると、
+          好きな空きマスを選べます。
         </p>
       </div>
 
@@ -1332,6 +1350,17 @@
       return player === "blue" ? "青" : "赤";
     }
 
+    function levelName(level) {
+      const names = {
+        beginner: "初級",
+        intermediate: "中級",
+        advanced: "上級",
+        expert: "超級"
+      };
+
+      return names[level] || "";
+    }
+
     // =====================================
     // 分数の計算
     // =====================================
@@ -1457,6 +1486,12 @@
       return mathVariables(`y = ${result}`);
     }
 
+    /*
+      平方完成された形を表示します。
+
+      頂点の x 座標が 0 のときは、
+      (x)² ではなく x² と表示します。
+    */
     function completedSquareText(card) {
       const h = card.h;
       const k = card.k;
@@ -1487,7 +1522,11 @@
         kText = ` − ${absFractionText(k)}`;
       }
 
-      return mathVariables(`y = ${aText}(${bracket})²${kText}`);
+      const squareTerm = h.n === 0
+        ? "x²"
+        : `(${bracket})²`;
+
+      return mathVariables(`y = ${aText}${squareTerm}${kText}`);
     }
 
     function makeCard(a, b, c) {
@@ -1578,6 +1617,43 @@
     }
 
     /*
+      レベルに合わせてカードの表示形式を決めます。
+
+      初級：平方完成された形
+      中級：両方が混在するよう、少ない形式を補充
+      上級・超級：平方完成前の形
+    */
+    function chooseDisplayForm() {
+      if (game.level === "beginner") {
+        return "completed";
+      }
+
+      if (game.level === "intermediate") {
+        const completedCount = game.cards.filter(
+          (card) => card.displayForm === "completed"
+        ).length;
+
+        const expandedCount = game.cards.filter(
+          (card) => card.displayForm === "expanded"
+        ).length;
+
+        if (completedCount < expandedCount) {
+          return "completed";
+        }
+
+        if (expandedCount < completedCount) {
+          return "expanded";
+        }
+
+        return Math.random() < 0.5
+          ? "completed"
+          : "expanded";
+      }
+
+      return "expanded";
+    }
+
+    /*
       場に残ったカードは変更せず、
       空いた位置にカードを補充します。
     */
@@ -1618,7 +1694,12 @@
         return false;
       }
 
-      const card = randomItem(candidates);
+      const baseCard = randomItem(candidates);
+
+      const card = {
+        ...baseCard,
+        displayForm: chooseDisplayForm()
+      };
 
       const index = game.refillIndex !== null
         ? game.refillIndex
@@ -1898,11 +1979,10 @@
         const formula = document.createElement("span");
         formula.className = "formula";
 
-        formula.textContent = polynomialText(
-          card.a,
-          card.b,
-          card.c
-        );
+        formula.textContent =
+          card.displayForm === "completed"
+            ? completedSquareText(card)
+            : polynomialText(card.a, card.b, card.c);
 
         button.appendChild(label);
         button.appendChild(formula);
@@ -1931,7 +2011,7 @@
 
       $("turnCount").textContent =
         `ターン ${game.turnNumber} / ${MAX_TURNS}　` +
-        `分数問題：${game.allowFractions ? "あり" : "なし"}`;
+        `レベル：${levelName(game.level)}`;
     }
 
     function render() {
@@ -2104,8 +2184,8 @@
         'input[name="timeLimit"]:checked'
       ).value;
 
-      const selectedFractions = document.querySelector(
-        'input[name="fractions"]:checked'
+      const selectedLevel = document.querySelector(
+        'input[name="level"]:checked'
       ).value;
 
       game = {
@@ -2119,7 +2199,8 @@
         selectedCard: null,
         phase: "selectCard",
         timeLimit: Number(selectedTime),
-        allowFractions: selectedFractions === "on",
+        level: selectedLevel,
+        allowFractions: selectedLevel === "expert",
         deadline: 0,
         turnNumber: 1,
         inputModes: {
