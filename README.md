@@ -34,7 +34,12 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    html {
+      width: 100%;
+    }
+
     body {
+      min-width: 0;
       min-height: 100vh;
       margin: 0;
       color: var(--text);
@@ -46,7 +51,6 @@
         "Noto Sans JP",
         sans-serif;
 
-      /* 明るい青紫系の背景 */
       background:
         radial-gradient(
           circle at 15% 10%,
@@ -87,6 +91,7 @@
     }
 
     .app {
+      width: 100%;
       max-width: 1300px;
       margin: 0 auto;
       padding: 16px;
@@ -105,6 +110,7 @@
 
     h2 {
       display: inline-block;
+      max-width: 100%;
       margin-bottom: 14px;
       padding: 7px 15px;
       border-radius: 10px;
@@ -114,6 +120,7 @@
     }
 
     .panel {
+      min-width: 0;
       padding: 20px;
       border: 3px solid #d9e7ff;
       border-radius: 22px;
@@ -288,9 +295,7 @@
 
     .game-layout {
       display: grid;
-      grid-template-columns:
-        minmax(300px, 1fr)
-        minmax(340px, 1fr);
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
       align-items: start;
       gap: 16px;
     }
@@ -298,6 +303,7 @@
     /* 盤面 */
 
     .board-wrap {
+      width: 100%;
       max-width: 510px;
       margin: 0 auto;
       padding: 15px 14px 12px;
@@ -533,6 +539,7 @@
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 6px;
+      min-width: 0;
     }
 
     .card {
@@ -574,16 +581,24 @@
       font-size: 0.75rem;
       font-weight: 800;
       letter-spacing: 0.04em;
+      white-space: nowrap;
     }
 
+    /*
+      数式は必ず１行で表示します。
+      文字サイズは JavaScript でカード幅に合わせます。
+    */
     .formula {
       display: block;
+      width: 100%;
+      min-width: 0;
       color: #263c68;
       font-family: var(--math-font);
-      font-size: clamp(0.95rem, 1.8vw, 1.2rem);
+      font-size: 1.2rem;
       font-weight: normal;
       letter-spacing: 0.01em;
-      overflow-wrap: anywhere;
+      line-height: 1.4;
+      white-space: nowrap;
     }
 
     /* メッセージ */
@@ -597,6 +612,7 @@
       background: #f2f6ff;
       font-weight: 700;
       line-height: 1.6;
+      overflow-wrap: anywhere;
     }
 
     .status.success {
@@ -672,6 +688,7 @@
     }
 
     .mode-choice {
+      min-width: 0;
       min-height: 30px;
       padding: 3px;
       border: 2px solid #cbdaf0;
@@ -704,16 +721,19 @@
       flex-direction: column;
       align-items: center;
       gap: 2px;
+      max-width: 100%;
     }
 
     .fraction-line {
       width: 82px;
+      max-width: 100%;
       height: 2px;
       background: #304c7a;
     }
 
     .value-input {
       width: 82px;
+      max-width: 100%;
       height: 31px;
       padding: 3px;
       border: 2px solid #c9d9f0;
@@ -781,6 +801,7 @@
     }
 
     .answer-actions button {
+      min-width: 0;
       min-height: 40px;
       padding: 7px;
     }
@@ -891,7 +912,7 @@
       }
     }
 
-    /* 小さい画面 */
+    /* 端末の横幅に合わせたレイアウト */
 
     @media (max-width: 720px) {
       .app {
@@ -899,7 +920,7 @@
       }
 
       .game-layout {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
       }
 
       .panel {
@@ -911,13 +932,29 @@
       }
     }
 
-    @media (max-width: 390px) {
-      .formula {
-        font-size: 0.9rem;
+    /*
+      狭い画面ではカードを２列にし、
+      数式が小さくなりすぎるのを防ぎます。
+    */
+    @media (max-width: 440px) {
+      .cards {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
       }
+    }
 
+    @media (max-width: 390px) {
       .answer-actions {
         grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 250px) {
+      .cards {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .answer-fields {
+        grid-template-columns: minmax(0, 1fr);
       }
     }
 
@@ -1496,10 +1533,6 @@
       return mathVariables(`y = ${result}`);
     }
 
-    /*
-      頂点の x 座標が 0 のときは、
-      (x)² ではなく x² と表示します。
-    */
     function completedSquareText(card) {
       const h = card.h;
       const k = card.k;
@@ -1543,7 +1576,7 @@
         x = -b / (2a)
         y = (4ac - b²) / (4a)
 
-        fraction() で約分した値を保存します。
+        fraction() によって約分した値を保存します。
       */
 
       const h = fraction(-b, 2 * a);
@@ -1683,13 +1716,8 @@
 
       const candidates = pool.filter((card) => {
         /*
-          超級の条件：
-
-          約分後の y 座標の分子の絶対値が
-          0以上11以下の問題だけを出題します。
-
-          card.k.n は fraction() によって
-          すでに約分された分子です。
+          超級では、約分後の y 座標の分子の
+          絶対値が 11 以下の問題だけを出題します。
         */
         if (
           game.level === "expert" &&
@@ -1766,6 +1794,78 @@
           }
         }
       }
+    }
+
+    // =====================================
+    // カードの文字サイズ調整
+    // =====================================
+
+    let fitCardsFrame = null;
+
+    function fitCardFormulas() {
+      const formulas = cardsElement.querySelectorAll(".formula");
+
+      formulas.forEach((formula) => {
+        /*
+          一度標準サイズに戻し、
+          実際の横幅に合わせて縮小します。
+        */
+        formula.style.fontSize = "";
+
+        const availableWidth = formula.clientWidth;
+        const textWidth = formula.scrollWidth;
+        const baseSize = parseFloat(getComputedStyle(formula).fontSize);
+
+        if (
+          availableWidth > 0 &&
+          textWidth > availableWidth &&
+          Number.isFinite(baseSize)
+        ) {
+          const fittedSize =
+            baseSize * (availableWidth / textWidth) * 0.98;
+
+          formula.style.fontSize = `${fittedSize}px`;
+        }
+      });
+    }
+
+    function scheduleFitCardFormulas() {
+      if (fitCardsFrame !== null) {
+        cancelAnimationFrame(fitCardsFrame);
+      }
+
+      fitCardsFrame = requestAnimationFrame(() => {
+        fitCardsFrame = null;
+        fitCardFormulas();
+      });
+    }
+
+    /*
+      画面の回転やウィンドウサイズの変更時にも
+      カードの文字サイズを再調整します。
+    */
+    window.addEventListener("resize", scheduleFitCardFormulas);
+
+    if ("ResizeObserver" in window) {
+      let previousCardsWidth = 0;
+
+      const cardsResizeObserver = new ResizeObserver((entries) => {
+        const width = entries[0].contentRect.width;
+
+        if (width !== previousCardsWidth) {
+          previousCardsWidth = width;
+          scheduleFitCardFormulas();
+        }
+      });
+
+      cardsResizeObserver.observe(cardsElement);
+    }
+
+    /*
+      外部フォントの読み込み後にも再調整します。
+    */
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(scheduleFitCardFormulas);
     }
 
     // =====================================
@@ -2017,6 +2117,8 @@
 
         cardsElement.appendChild(button);
       });
+
+      scheduleFitCardFormulas();
     }
 
     function renderHeader() {
@@ -2248,6 +2350,14 @@
 
       render();
       startTimer();
+
+      /*
+        ゲーム画面を開いた後、
+        実際の画面幅に合わせて文字を調整します。
+      */
+      scheduleFitCardFormulas();
+
+      window.scrollTo(0, 0);
     }
 
     function beginNextTurn() {
@@ -2574,6 +2684,8 @@
       setupScreen.classList.remove("hidden");
 
       game = null;
+
+      window.scrollTo(0, 0);
     }
 
     // =====================================
@@ -2660,6 +2772,7 @@
         ["selectCard", "answer", "chooseCell"].includes(game.phase)
       ) {
         updateTimerDisplay();
+        scheduleFitCardFormulas();
       }
     });
   </script>
