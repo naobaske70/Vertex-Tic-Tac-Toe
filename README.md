@@ -38,24 +38,32 @@
       min-height: 100vh;
       margin: 0;
       color: var(--text);
+
       font-family:
         -apple-system,
         BlinkMacSystemFont,
         "Hiragino Kaku Gothic ProN",
         "Noto Sans JP",
         sans-serif;
+
+      /* 明るい青紫系の背景 */
       background:
         radial-gradient(
           circle at 15% 10%,
-          rgba(85, 132, 230, 0.28),
-          transparent 30%
+          rgba(179, 208, 255, 0.8),
+          transparent 35%
         ),
         radial-gradient(
           circle at 85% 75%,
-          rgba(130, 92, 220, 0.22),
-          transparent 30%
+          rgba(206, 190, 255, 0.7),
+          transparent 35%
         ),
-        linear-gradient(145deg, #14254d, #101731 70%);
+        linear-gradient(
+          145deg,
+          #8aa9da,
+          #a69ed0 70%,
+          #a6bce1
+        );
     }
 
     button {
@@ -245,6 +253,7 @@
       font-size: 1.5rem;
       font-weight: 900;
       letter-spacing: 0.04em;
+      text-shadow: 0 1px 3px rgba(40, 62, 108, 0.45);
     }
 
     .header-right {
@@ -828,6 +837,7 @@
       color: rgba(255, 255, 255, 0.72);
       font-weight: 900;
       text-align: center;
+      text-shadow: 0 2px 8px rgba(35, 54, 94, 0.5);
     }
 
     .time-overlay.half .time-overlay-text {
@@ -1487,8 +1497,6 @@
     }
 
     /*
-      平方完成された形を表示します。
-
       頂点の x 座標が 0 のときは、
       (x)² ではなく x² と表示します。
     */
@@ -1534,6 +1542,8 @@
         頂点：
         x = -b / (2a)
         y = (4ac - b²) / (4a)
+
+        fraction() で約分した値を保存します。
       */
 
       const h = fraction(-b, 2 * a);
@@ -1617,10 +1627,8 @@
     }
 
     /*
-      レベルに合わせてカードの表示形式を決めます。
-
       初級：平方完成された形
-      中級：両方が混在するよう、少ない形式を補充
+      中級：両方が混在するよう少ない形式を補充
       上級・超級：平方完成前の形
     */
     function chooseDisplayForm() {
@@ -1674,6 +1682,22 @@
           : integerPool;
 
       const candidates = pool.filter((card) => {
+        /*
+          超級の条件：
+
+          約分後の y 座標の分子の絶対値が
+          0以上11以下の問題だけを出題します。
+
+          card.k.n は fraction() によって
+          すでに約分された分子です。
+        */
+        if (
+          game.level === "expert" &&
+          Math.abs(card.k.n) > 11
+        ) {
+          return false;
+        }
+
         if (usedSignatures.has(card.signature)) {
           return false;
         }
